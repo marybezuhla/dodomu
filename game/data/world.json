@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "start": "06:40",
+    "silence": "09:00",
+    "curfew": ["00:00", "05:00"],
+    "alerts": {
+      "night_max": 2,
+      "day_chance": 0.35,
+      "min_minutes": 15,
+      "max_minutes": 300
+    }
+  },
+  "places": [
+    {"id": "station", "name": "Вокзал", "offers": ["wait", "work_station", "shelter"], "pos": [0, -34], "size": [44, 11, 14]},
+    {"id": "square", "name": "Привокзальна площа", "outdoor": true, "offers": ["walk", "work_taxi", "sit", "stray"], "pos": [0, -12], "size": [44, 0, 20]},
+    {"id": "kiosk", "name": "Кіоск «Кава»", "outdoor": true, "offers": ["coffee", "work_barista"], "open": ["07:00", "20:00"], "pos": [15, -6], "size": [3, 3, 2.5]},
+    {"id": "block3", "name": "Панелька біля вокзалу", "offers": ["home", "shelter"], "pos": [-16, 24], "size": [40, 15, 12]},
+    {"id": "bench", "name": "Лавка біля під'їзду", "outdoor": true, "offers": ["sit", "talk"], "pos": [-10, 14], "size": [2, 0.5, 0.6]},
+    {"id": "basement", "name": "Укриття в підвалі школи", "offers": ["shelter"], "pos": [24, 26], "size": [22, 9, 14]},
+    {"id": "market", "name": "Ринок", "outdoor": true, "offers": ["trade", "shop"], "open": ["06:00", "15:00"], "pos": [34, 4], "size": [18, 0, 12]},
+    {"id": "radio", "name": "«Суховій FM»", "offers": ["work_radio", "shelter"], "pos": [-34, -6], "size": [12, 9, 10]},
+    {"id": "hub", "name": "Волонтерський штаб", "offers": ["work_volunteer", "shelter"], "open": ["07:00", "23:00"], "pos": [-30, 8], "size": [10, 4, 8]}
+  ],
+  "roles": {
+    "pensioner": {"day": [
+      ["05:00", "08:00", "home"], ["08:00", "11:00", "shop"], ["11:00", "13:00", "home"],
+      ["13:00", "18:00", "sit"], ["18:00", "24:00", "home"]
+    ]},
+    "taxi_driver": {"day": [
+      ["05:00", "06:00", "home"], ["06:00", "07:30", "work_taxi"], ["07:30", "08:00", "coffee"],
+      ["08:00", "22:00", "work_taxi"], ["22:00", "24:00", "home"]
+    ]},
+    "radio_host": {"day": [
+      ["05:00", "06:30", "home"], ["06:30", "12:00", "work_radio"], ["12:00", "12:30", "coffee"],
+      ["12:30", "17:00", "work_radio"], ["17:00", "24:00", "home"]
+    ]},
+    "barista": {"day": [
+      ["05:00", "07:00", "home"], ["07:00", "20:00", "work_barista"], ["20:00", "24:00", "home"]
+    ]},
+    "volunteer": {"day": [
+      ["05:00", "07:00", "home"], ["07:00", "07:30", "coffee"], ["07:30", "13:00", "work_volunteer"],
+      ["13:00", "15:00", "wait"], ["15:00", "21:00", "work_volunteer"], ["21:00", "24:00", "home"]
+    ]},
+    "market_seller": {"day": [
+      ["05:00", "06:00", "home"], ["06:00", "15:00", "trade"], ["15:00", "24:00", "home"]
+    ]},
+    "station_dog": {"curfew_exempt": true, "ignores_alert": true, "day": [
+      ["05:00", "07:00", "wait"], ["07:00", "20:00", "stray"], ["20:00", "24:00", "wait"]
+    ]}
+  },
+  "people": [
+    {"id": "valia", "name": "Баба Валя", "role": "pensioner", "home": "block3", "traits": ["fatalist", "hospitable", "gossip"]},
+    {"id": "taxi", "name": "Таксист", "role": "taxi_driver", "home": "block3", "traits": ["fixer"]},
+    {"id": "dj", "name": "Диджейка «Суховій FM»", "role": "radio_host", "home": "block3", "traits": ["honest"]},
+    {"id": "barista", "name": "Бариста", "role": "barista", "home": "block3", "traits": ["hospitable"]},
+    {"id": "friend", "name": "Подруга-волонтерка", "role": "volunteer", "home": "block3", "traits": ["stubborn"]},
+    {"id": "seller", "name": "Продавчиня на ринку", "role": "market_seller", "home": "block3", "traits": ["gossip"]},
+    {"id": "mer", "name": "Мер", "role": "station_dog", "home": "station", "kind": "dog", "traits": []}
+  ]
+}

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "LICENSE"]
+  workflow_dispatch:
+
+# Nothing gets write access unless a job asks for it below
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.2"
+  # From https://github.com/godotengine/godot/releases/download/4.7.2-stable/SHA512-SUMS.txt
+  GODOT_SHA512: "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
+
+jobs:
+  # Tests the world core and renders the scene. Runs third-party code (Godot),
+  # so it gets no secrets and no write access.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Check version
+        run: |
+          V="$(tr -d '[:space:]' < version.txt)"
+          echo "$V" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$' || { echo "::error::version.txt must be major.minor.patch, got '$V'"; exit 1; }
+          sed -i -E "s/^config\/version=.*/config\/version=\"$V\"/" game/project.godot
+
+      - name: Get Godot (checked by SHA-512)
+        run: |
+          B="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$B/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          echo "$GODOT_SHA512  $RUNNER_TEMP/godot.zip" | sha512sum -c -
+          mkdir -p "$RUNNER_TEMP/godot"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mv "$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+
+      - name: Import, then live a thousand days of the world core
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path game --import 2>&1 | tee import.log | tail -3
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" import.log; then echo "::error::Scripts or resources failed to import"; exit 1; fi
+          # A script error stops a test before it quits: the time limit turns that into a failure.
+          timeout 600 godot --headless --path game -s res://tests/run_tests.gd 2>&1 | tee tests.log || true
+          grep -q "^TESTS OK" tests.log || { echo "::error::World core tests failed"; exit 1; }
+          if grep -E "SCRIPT ERROR|Parse Error|leaked" tests.log; then echo "::error::Script errors or leaks in the tests"; exit 1; fi
+
+      # The Mobile renderer needs Vulkan: Mesa's software driver (lavapipe)
+      # gives it one without a GPU, inside a virtual screen.
+      - name: Render the station street (Mobile renderer)
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mesa-vulkan-drivers xvfb >/dev/null
+          mkdir -p shots
+          for T in 08:40 14:05 23:30; do
+            timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" \
+              godot --path game --rendering-method mobile --rendering-driver vulkan \
+              -s res://tools/screenshot.gd -- --time="$T" --out="$PWD/shots/street-${T/:/}.png" --base64 2>&1 | tee -a shots.log
+          done
+          ls shots/street-0840.png shots/street-1405.png shots/street-2330.png
+          if grep -E "SCRIPT ERROR|Parse Error" shots.log; then echo "::error::Script errors while rendering"; exit 1; fi
+          # The renderer must really be the Mobile one on Vulkan, not a fallback.
+          grep -E "Vulkan.*(Forward Mobile|Mobile)" shots.log || { echo "::error::The Mobile renderer did not start"; exit 1; }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: shots
+          path: shots/
+          retention-days: 7

@@ -70,7 +70,13 @@ jobs:
               godot --path game --rendering-method mobile --rendering-driver vulkan \
               -s res://tools/screenshot.gd -- --time="$T" --out="$PWD/shots/street-${T/:/}.png" --base64 2>&1 | tee -a shots.log
           done
-          ls shots/street-0840.png shots/street-1405.png shots/street-2330.png
+          for N in day night; do
+            F=""; [ "$N" = night ] && F="--night"
+            timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" \
+              godot --path game --rendering-method mobile --rendering-driver vulkan \
+              -s res://tools/frame_shot.gd -- $F --out="$PWD/shots/frame-$N.png" --base64 2>&1 | tee -a shots.log
+          done
+          ls shots/frame-day.png shots/frame-night.png shots/street-0840.png shots/street-1405.png shots/street-2330.png
           if grep -E "SCRIPT ERROR|Parse Error" shots.log; then echo "::error::Script errors while rendering"; exit 1; fi
           # The renderer must really be the Mobile one on Vulkan, not a fallback.
           grep -E "Vulkan.*(Forward Mobile|Mobile)" shots.log || { echo "::error::The Mobile renderer did not start"; exit 1; }

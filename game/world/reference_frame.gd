@@ -48,7 +48,7 @@ func _ready() -> void:
 	cam.fov = 62.0
 	add_child(cam)
 	cam.position = Vector3(-0.6, 1.65, 9.0)
-	cam.look_at(Vector3(0.6, 6.0, -60.0))
+	cam.look_at(Vector3(0.6, 9.0, -60.0))
 
 
 func _environment() -> void:
@@ -59,12 +59,12 @@ func _environment() -> void:
 		sky_mat.ground_horizon_color = Color("1b2440")
 		sky_mat.ground_bottom_color = Color("0b0f1c")
 	else:
-		sky_mat.sky_top_color = Color("6f86b8")
-		sky_mat.sky_horizon_color = Color("f2b48e")
+		sky_mat.sky_top_color = Color("4a68aa")
+		sky_mat.sky_horizon_color = Color("f0a07e")
 		sky_mat.ground_horizon_color = Color("e8b090")
 		sky_mat.ground_bottom_color = Color("7a6a60")
 		sky_mat.sun_angle_max = 20.0
-	sky_mat.sky_curve = 0.12
+	sky_mat.sky_curve = 0.25
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
@@ -72,7 +72,7 @@ func _environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
 	env.glow_enabled = true
 	if night:
@@ -83,11 +83,13 @@ func _environment() -> void:
 		env.glow_intensity = 1.2
 		env.glow_bloom = 0.1
 	else:
-		env.ambient_light_color = Color("e8c0b0")
-		env.ambient_light_energy = 0.45
-		env.fog_light_color = Color("f0bf98")
-		env.fog_density = 0.006
-		env.fog_sun_scatter = 0.35
+		# Cool shadows against the warm sun: the contrast of a clear dawn.
+		env.ambient_light_color = Color("b9b4d0")
+		env.ambient_light_energy = 0.6
+		env.fog_light_color = Color("e9b296")
+		env.fog_density = 0.004
+		env.fog_sun_scatter = 0.2
+		env.fog_sky_affect = 0.25
 		env.glow_intensity = 0.4
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -103,8 +105,8 @@ func _environment() -> void:
 	else:
 		# Low dawn sun from the end of the street, a little to the right.
 		sun.light_color = Color("ffc89a")
-		sun.light_energy = 1.2
-		sun.rotation_degrees = Vector3(-14, 20, 0)
+		sun.light_energy = 1.5
+		sun.rotation_degrees = Vector3(-12, 160, 0)
 	add_child(sun)
 
 
@@ -115,7 +117,7 @@ func _street() -> void:
 	_solid.box(Vector3(8.0, 0.0, -100), Vector3(5, 0.14, 260), PAVEMENT, 0.0, 0.0)
 	# Puddles after the night rain hold a little sky.
 	for p in [Vector3(-1.5, 0.02, 2.0), Vector3(1.2, 0.02, -4.0), Vector3(-0.4, 0.02, -11.0)]:
-		_solid.box(p, Vector3(1.6, 0.02, 0.9), Color("a8a2b4") if not night else Color("2c3656"), 0.4, 0.0)
+		_solid.box(p, Vector3(1.6, 0.02, 0.9), Color("8c9cc4") if not night else Color("2c3656"), 0.4, 0.0)
 
 
 func _station() -> void:

@@ -42,7 +42,6 @@ func _ready() -> void:
 	_van()
 	_people()
 	_distance()
-	_clouds()
 	add_child(_solid.mesh(Blocks.vertex_material()))
 	add_child(_glow.mesh(Blocks.vertex_material(night)))
 	var cam := Camera3D.new()
@@ -392,19 +391,6 @@ func _dog(at: Vector3, yaw: float) -> void:
 	for p in [Vector3(-0.09, 0, 0.27), Vector3(0.09, 0, 0.27), Vector3(-0.09, 0, -0.27), Vector3(0.09, 0, -0.27)]:
 		_solid.box(at + b * p, Vector3(0.07, 0.33, 0.07), fur.darkened(0.25), yaw, 0.0)
 	_solid.box(at + b * Vector3(0, 0.48, -0.42), Vector3(0.06, 0.06, 0.3), fur, yaw + 0.3, 0.0)
-
-
-func _clouds() -> void:
-	# Long flat clouds lit pink from below at dawn, grey-blue in the blackout.
-	var lit := Color("f2b8a8") if not night else Color("26304e")
-	for i in 7:
-		var p := Vector3(_r.randf_range(-160, 160), _r.randf_range(70, 120), _r.randf_range(-420, -300))
-		var r := _r.randf_range(25, 55)
-		var c := lit.darkened(_r.randf() * 0.1)
-		var turn := _r.randf() * TAU
-		# A flat lens: the underside slopes so it shows from the street.
-		_solid.prism(p - Vector3(0, 2, 0), r * 0.55, r, 2.0, 9, c.lightened(0.08), c, turn)
-		_solid.prism(p, r, r * 0.6, _r.randf_range(3, 6), 9, c, c.lightened(0.15), turn)
 
 
 func _distance() -> void:

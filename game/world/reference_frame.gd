@@ -15,7 +15,7 @@ const LEAF := Color("4f6b35")
 const SKY := Color("3d5f94")
 const HONEY := Color("e6c15a")
 const LINEN := Color("f1e6d2")
-const PANEL := Color("c9c3b8")
+const PANEL := Color("b3aa9e")
 const ASPHALT := Color("7d7268")
 const PAVEMENT := Color("a39584")
 const PIPE := Color("e0b020")
@@ -42,6 +42,7 @@ func _ready() -> void:
 	_van()
 	_people()
 	_distance()
+	_clouds()
 	add_child(_solid.mesh(Blocks.vertex_material()))
 	add_child(_glow.mesh(Blocks.vertex_material(night)))
 	var cam := Camera3D.new()
@@ -75,6 +76,10 @@ func _environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.fog_enabled = true
 	env.glow_enabled = true
+	# A touch more colour and contrast, like a painted frame.
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.0 if night else 1.15
+	env.adjustment_contrast = 1.08
 	if night:
 		env.ambient_light_color = Color("3a4a78")
 		env.ambient_light_energy = 0.35
@@ -87,7 +92,7 @@ func _environment() -> void:
 		env.ambient_light_color = Color("b9b4d0")
 		env.ambient_light_energy = 0.6
 		env.fog_light_color = Color("e9b296")
-		env.fog_density = 0.004
+		env.fog_density = 0.003
 		env.fog_sun_scatter = 0.2
 		env.fog_sky_affect = 0.25
 		env.glow_intensity = 0.4
@@ -105,8 +110,8 @@ func _environment() -> void:
 	else:
 		# Low dawn sun from the end of the street, a little to the right.
 		sun.light_color = Color("ffc89a")
-		sun.light_energy = 1.5
-		sun.rotation_degrees = Vector3(-12, 160, 0)
+		sun.light_energy = 1.3
+		sun.rotation_degrees = Vector3(-20, 205, 0)
 	add_child(sun)
 
 
@@ -115,71 +120,110 @@ func _street() -> void:
 	_solid.box(Vector3(0, -0.04, -100), Vector3(11, 0.05, 260), ASPHALT, 0.0, 0.0)
 	_solid.box(Vector3(-7.5, 0.0, -100), Vector3(4, 0.14, 260), PAVEMENT, 0.0, 0.0)
 	_solid.box(Vector3(8.0, 0.0, -100), Vector3(5, 0.14, 260), PAVEMENT, 0.0, 0.0)
+	for x in [-5.55, 5.55]:
+		_solid.box(Vector3(x, 0.0, -100), Vector3(0.25, 0.17, 260), Color("c2b6a6"), 0.0, 0.0)
+	_solid.box(Vector3(-9.0, 0.0, -100), Vector3(1.0, 0.16, 260), Color("7d8a48"), 0.0, 0.0)
 	# Puddles after the night rain hold a little sky.
 	for p in [Vector3(-1.5, 0.02, 2.0), Vector3(1.2, 0.02, -4.0), Vector3(-0.4, 0.02, -11.0)]:
-		_solid.box(p, Vector3(1.6, 0.02, 0.9), Color("8c9cc4") if not night else Color("2c3656"), 0.4, 0.0)
+		_solid.box(p, Vector3(1.6, 0.02, 0.9), Color("7f8bb0") if not night else Color("2c3656"), 0.4, 0.0)
 
 
 func _station() -> void:
 	var yaw := deg_to_rad(-12.0)
 	var b := Basis(Vector3.UP, yaw)
-	var origin := Vector3(-15.5, 0, -6)
-	_solid.box(origin, Vector3(16, 8.5, 26), WAX, yaw, 0.1)
-	_solid.box(origin + b * Vector3(0, 8.5, 0), Vector3(17, 0.6, 27), CLAY, yaw, 0.0)
-	_solid.box(origin + b * Vector3(1.5, 9.1, -4), Vector3(13, 1.6, 10), WAX_SHADE, yaw, 0.1)
+	var origin := Vector3(-18.0, 0, -8)
 	var face := b * Vector3(1, 0, 0)
-	var front := origin + face * 8.05
-	# Tall arched windows, one lit by a generator in the blackout.
-	for i in 5:
-		var z := -10.0 + i * 5.0
-		var c := front + b * Vector3(0, 3.6, z)
-		var lit := night and i == 2
-		(_glow if lit else _solid).panel(c, 2.2, 4.4, face, WARM_LIGHT if lit else Color("5c4e46"))
-		_solid.panel(c + face * 0.01 + Vector3(0, 2.4, 0), 1.6, 0.5, face, Color("4e423b"))
-	_sign(front + b * Vector3(0.05, 7.4, 0) , face, "СУХОВІЙ", 1.6, Color("3a2e28"))
+	var at := func(x: float, y: float, z: float) -> Vector3:
+		return origin + b * Vector3(x, y, z)
+	_solid.box(origin, Vector3(16, 8.5, 26), WAX, yaw, 0.12)
+	_solid.box(at.call(0.15, 0, 0), Vector3(16.3, 0.9, 26.3), WAX_SHADE, yaw, 0.0)  # plinth
+	_solid.box(at.call(0.2, 7.6, 0), Vector3(16.5, 0.35, 26.5), LINEN, yaw, 0.0)  # cornice
+	_solid.box(at.call(0, 8.5, 0), Vector3(17, 0.5, 27), CLAY, yaw, 0.0)
+	_solid.prism(at.call(0, 9.0, 0), 13.5, 4.0, 2.4, 4, CLAY_DARK, CLAY, PI / 4 + yaw)  # roof
+	# The central bay rises above the roof with the name of the city.
+	_solid.box(at.call(1.2, 0, 1.0), Vector3(14.6, 11.0, 7.0), WAX.lightened(0.04), yaw, 0.1)
+	_solid.box(at.call(1.4, 10.6, 1.0), Vector3(14.8, 0.4, 7.2), LINEN, yaw, 0.0)
+	_sign(at.call(8.56, 9.3, 1.0), face, "СУХОВІЙ", 1.25, Color("4a3328"))
+	for i in 6:
+		var z := -11.0 + i * 4.4
+		if absf(z - 1.0) < 3.0:
+			continue
+		_arch_window(at.call(8.03, 3.5, z), face, night and i == 4, 1.8, 3.6)
+		_solid.box(at.call(8.1, 0.9, z + 2.2), Vector3(0.25, 6.7, 0.5), WAX.lightened(0.06), yaw, 0.04)  # pilaster
+	# Entrance: tall doors, a canopy, steps.
+	_arch_window(at.call(8.33, 3.2, 1.0), face, night, 3.0, 4.6, Color("6a4a36"))
+	_solid.box(at.call(9.2, 0, 1.0), Vector3(2.0, 0.3, 6.0), WAX_SHADE.lightened(0.1), yaw, 0.0)
+	_solid.box(at.call(9.6, 0, 1.0), Vector3(2.0, 0.15, 7.0), WAX_SHADE.lightened(0.15), yaw, 0.0)
 	# Flag on a short pole.
-	var pole := front + b * Vector3(0.6, 4.6, -6)
-	_solid.prism(pole, 0.05, 0.05, 2.2, 4, Color("4a3a2c"))
-	_solid.panel(pole + b * Vector3(0.05, 1.85, -0.75), 1.4, 0.5, face, SKY)
-	_solid.panel(pole + b * Vector3(0.05, 1.35, -0.75), 1.4, 0.5, face, HONEY)
+	var pole: Vector3 = at.call(8.4, 6.0, -3.0)
+	_solid.box(pole, Vector3(0.08, 2.4, 0.08), Color("4a3a2c"), yaw, 0.0)
+	_solid.panel(pole + b * Vector3(0.05, 2.05, -0.8), 1.5, 0.5, face, SKY, SKY.lightened(0.15))
+	_solid.panel(pole + b * Vector3(0.05, 1.55, -0.8), 1.5, 0.5, face, HONEY, HONEY.lightened(0.1))
 	# Sandbags against the wall.
 	for row in 3:
 		for k in 5 - row:
-			var sb := front + b * Vector3(0.5, row * 0.32, 4.0 + k * 0.9 + row * 0.45)
-			_solid.box(sb, Vector3(0.7, 0.32, 0.85), Color("cbbfa3").darkened(_r.randf() * 0.08), yaw + _r.randf_range(-0.1, 0.1), 0.06)
+			var sb: Vector3 = at.call(8.6, row * 0.32, 5.2 + k * 0.9 + row * 0.45)
+			_solid.box(sb, Vector3(0.7, 0.32, 0.85), Color("cdbf9e").darkened(_r.randf() * 0.1), yaw + _r.randf_range(-0.12, 0.12), 0.08)
+
+
+## A window with a light frame, an arched top and glass that holds the sky.
+func _arch_window(center: Vector3, face: Vector3, lit: bool, w: float, h: float, frame := LINEN) -> void:
+	_solid.panel(center, w + 0.3, h + 0.3, face, frame.darkened(0.08), frame)
+	for k in 3:
+		var a := PI * (k + 0.5) / 3.0
+		_solid.panel(center + face * 0.004 + Vector3(0, h / 2.0 + sin(a) * w * 0.32, 0) + Vector3.UP.cross(face) * cos(a) * w * 0.32,
+				w * 0.42, w * 0.42, face, frame)
+	var glass_low := WARM_LIGHT if lit else GLASS.darkened(0.25)
+	var glass_top := WARM_LIGHT.lightened(0.2) if lit else GLASS.lightened(0.25)
+	(_glow if lit else _solid).panel(center + face * 0.01, w, h, face, glass_low, glass_top)
+	_solid.panel(center + face * 0.02, 0.08, h, face, frame)
+	_solid.panel(center + face * 0.02 + Vector3(0, h * 0.15, 0), w, 0.08, face, frame)
 
 
 func _panelka() -> void:
 	var x := 9.5
-	_solid.box(Vector3(x + 7, 0, -26), Vector3(14, 15.5, 36), PANEL, 0.0, 0.1)
+	_solid.box(Vector3(x + 7, 0, -26), Vector3(14, 15.5, 36), PANEL, 0.0, 0.12)
+	_solid.box(Vector3(x + 6.9, 0, -26), Vector3(14.3, 1.0, 36.3), Color("a39a8c"), 0.0, 0.0)
 	_solid.box(Vector3(x + 7, 15.5, -26), Vector3(14.4, 0.4, 36.4), Color("a9a296"), 0.0, 0.0)
 	var face := Vector3(-1, 0, 0)
 	var wall := Vector3(x - 0.01, 0, 0)
-	var lit_ones := [Vector2i(1, 1), Vector2i(3, 4), Vector2i(4, 2), Vector2i(2, 6)]
+	# Panel seams, floor by floor.
+	for f in range(1, 5):
+		_solid.panel(wall + Vector3(0, 0.95 + f * 2.9, -26), 36, 0.06, face, PANEL.darkened(0.12))
+	var lit_ones := [Vector2i(1, 1), Vector2i(3, 4), Vector2i(4, 2), Vector2i(2, 6), Vector2i(0, 5)]
 	for floor_i in 5:
 		for k in 7:
 			var z := -11.5 - k * 4.4
-			var y := 2.0 + floor_i * 2.9
+			var y := 2.3 + floor_i * 2.9
 			if k in [1, 2] and floor_i in [2, 3]:
 				continue  # the mural lives here
 			var lit := night and Vector2i(floor_i, k) in lit_ones
 			var boarded := Vector2i(floor_i, k) in [Vector2i(0, 4), Vector2i(3, 0)]
-			var col := WARM_LIGHT if lit else (Color("b8874a") if boarded else GLASS)
-			(_glow if lit else _solid).panel(wall + Vector3(0, y, z), 1.6, 1.6, face, col, col.lightened(0.12) if not lit else Color(0, 0, 0, 0))
-	_mural(wall + Vector3(-0.02, 8.6, -17.0), face)
+			var c := wall + Vector3(0, y, z)
+			_solid.panel(c, 1.75, 1.6, face, LINEN.darkened(0.05), LINEN)
+			if boarded:
+				_solid.panel(c + face * 0.01, 1.5, 1.35, face, Color("b8874a"), Color("c99a58"))
+			else:
+				(_glow if lit else _solid).panel(c + face * 0.01, 1.5, 1.35, face,
+						WARM_LIGHT if lit else GLASS.darkened(0.2), WARM_LIGHT.lightened(0.2) if lit else GLASS.lightened(0.3))
+				_solid.panel(c + face * 0.02, 0.07, 1.35, face, LINEN)
+			# Glazed balconies on every other stack, each one different.
+			if k % 2 == 0 and floor_i > 0:
+				var bal := Color("d8d2c6") if (k + floor_i) % 3 else Color("b9c7c9")
+				_solid.box(c + Vector3(-0.6, -1.25, 2.2), Vector3(1.2, 1.1, 2.6), bal, 0.0, 0.06)
+	_mural(wall + Vector3(-0.02, 9.0, -17.0), face)
 	# The yellow gas pipe runs along the wall and drops into the ground.
-	_solid.box(Vector3(x - 0.35, 2.6, -24), Vector3(0.16, 0.16, 32), PIPE, 0.0, 0.0)
-	for z in [-9.0, -21.0]:
-		_solid.box(Vector3(x - 0.35, 0, z), Vector3(0.16, 2.68, 0.16), PIPE, 0.0, 0.0)
-	_solid.box(Vector3(x - 0.35, 2.6, -8.6), Vector3(0.16, 0.16, 0.9), PIPE, 0.0, 0.0)
-	# Shelter door with its sign; it glows at night.
+	_solid.box(Vector3(x - 0.35, 2.7, -24), Vector3(0.16, 0.16, 32), PIPE, 0.0, 0.0)
+	for z in [-9.0, -21.0, -33.0]:
+		_solid.box(Vector3(x - 0.35, 0, z), Vector3(0.16, 2.78, 0.16), PIPE, 0.0, 0.0)
+	# Shelter entrance: a canopy, the door, the sign. It glows at night.
 	var door := wall + Vector3(-0.02, 1.1, -14.5)
-	(_glow if night else _solid).panel(door, 1.4, 2.2, face, WARM_LIGHT if night else Color("4c4540"))
-	_solid.panel(door + Vector3(-0.01, 1.7, 0), 2.2, 0.5, face, LINEN)
-	_sign(door + Vector3(-0.04, 1.7, 0), face, "Укриття →", 0.32, Color("2b2420"))
+	_solid.box(Vector3(x - 0.9, 2.5, -14.5), Vector3(1.8, 0.15, 2.6), Color("8f877b"), 0.0, 0.0)
+	(_glow if night else _solid).panel(door, 1.3, 2.1, face, WARM_LIGHT if night else Color("5c4f46"))
+	_solid.panel(door + Vector3(-0.01, 1.85, 0), 2.2, 0.5, face, LINEN)
+	_sign(door + Vector3(-0.04, 1.85, 0), face, "Укриття →", 0.32, Color("2b2420"))
 	if night:
 		_lamp(door + Vector3(-1.5, 0.3, 0), 3.0, 6.0)
-
 
 func _mural(center: Vector3, face: Vector3) -> void:
 	# Petrykivka, flat petals around a honey heart.
@@ -225,31 +269,52 @@ func _poplars() -> void:
 	for spot in [Vector3(-6.2, 0, -16), Vector3(-6.0, 0, -28), Vector3(-6.4, 0, -42), Vector3(-6.0, 0, -58),
 			Vector3(7.0, 0, -50), Vector3(7.4, 0, -64), Vector3(6.6, 0, -80), Vector3(-6.4, 0, -76)]:
 		_poplar(spot, _r.randf_range(13.0, 17.0))
+	for spot in [Vector3(-8.0, 0, -30), Vector3(8.3, 0, -44), Vector3(-8.0, 0, -50)]:
+		_chestnut(spot, _r.randf_range(6.5, 8.0))
 	_kalyna(Vector3(-4.6, 0.14, 5.2))
 
 
 func _poplar(at: Vector3, h: float) -> void:
-	_solid.prism(at, 0.18, 0.12, h * 0.3, 5, Color("4a3a2c"))
+	_solid.prism(at, 0.2, 0.12, h * 0.3, 5, Color("4a3a2c"))
 	var turn := _r.randf() * TAU
-	var autumn := POPLAR_A.lerp(POPLAR_B, _r.randf_range(0.2, 0.9))
-	# Three stacked faceted cones: a narrow flame of leaves.
-	_solid.prism(at + Vector3(0, h * 0.18, 0), 0.6, 1.35, h * 0.3, 6, POPLAR_A.darkened(0.1), autumn, turn)
-	_solid.prism(at + Vector3(0, h * 0.48, 0), 1.35, 0.0, h * 0.52, 6, autumn, autumn.lightened(0.15), turn)
-	_solid.prism(at + Vector3(0, h * 0.18, 0), 0.6, 0.0, 0.01, 6, POPLAR_A.darkened(0.2), POPLAR_A, turn)
+	var autumn := POPLAR_A.lerp(POPLAR_B, _r.randf_range(0.3, 1.0))
+	# Stacked faceted cones: a narrow flame of leaves, yellowing from the top.
+	_solid.prism(at + Vector3(0, h * 0.16, 0), 0.5, 1.4, h * 0.3, 7, POPLAR_A.darkened(0.12), autumn, turn)
+	_solid.prism(at + Vector3(0, h * 0.46, 0), 1.4, 0.0, h * 0.56, 7, autumn, autumn.lightened(0.22), turn)
+	_solid.prism(at + Vector3(0, h * 0.16, 0), 0.5, 0.0, 0.01, 7, POPLAR_A.darkened(0.25), POPLAR_A, turn)
+	_leaves(at, 2.5)
 
+
+## A chestnut: a short trunk and a round crown of a few faceted lumps.
+func _chestnut(at: Vector3, h: float) -> void:
+	_solid.prism(at, 0.28, 0.18, h * 0.55, 6, Color("4a3a2c"))
+	var gold := Color("c98f2e")
+	for i in 6:
+		var off := Vector3(_r.randf_range(-1.4, 1.4), h * 0.6 + _r.randf_range(0.0, 1.8), _r.randf_range(-1.4, 1.4))
+		var col := gold.lerp(Color("8a8a3a"), _r.randf_range(0.0, 0.5))
+		_solid.ball(at + off, _r.randf_range(1.2, 1.9), col, 7)
+	_leaves(at, 3.5)
+
+
+## Fallen leaves on the ground around a tree.
+func _leaves(at: Vector3, spread: float) -> void:
+	for i in 14:
+		var p := at + Vector3(_r.randf_range(-spread, spread), 0.16, _r.randf_range(-spread, spread))
+		var c := Color("d9a53a").lerp(Color("b5642a"), _r.randf())
+		_solid.box(p, Vector3(0.14, 0.01, 0.1), c, _r.randf() * TAU, 0.0)
 
 func _kalyna(at: Vector3) -> void:
-	# A viburnum bush in the corner of the frame, heavy with berries.
-	for i in 7:
-		var p := at + Vector3(_r.randf_range(-0.8, 0.8), 0, _r.randf_range(-0.6, 0.6))
-		_solid.prism(p, 0.04, 0.02, _r.randf_range(1.2, 2.0), 4, Color("4a3a2c"))
-	for i in 18:
-		var p := at + Vector3(_r.randf_range(-1.1, 1.1), _r.randf_range(0.8, 2.2), _r.randf_range(-0.8, 0.8))
-		_solid.prism(p, 0.0, 0.32, 0.16, 5, LEAF.darkened(_r.randf() * 0.2), LEAF.lightened(0.1), _r.randf() * TAU)
-	for i in 9:
-		var c := at + Vector3(_r.randf_range(-0.9, 0.9), _r.randf_range(0.9, 1.9), _r.randf_range(-0.6, 0.9))
-		for k in 5:
-			_solid.ball(c + Vector3((k % 3) * 0.07, -(k / 3) * 0.07, 0), 0.045, KALYNA, 5)
+	# A viburnum bush in the corner of the frame: leafy lumps and hanging
+	# clusters of berries.
+	for i in 3:
+		_solid.prism(at + Vector3(_r.randf_range(-0.4, 0.4), 0, _r.randf_range(-0.3, 0.3)), 0.05, 0.03, 1.4, 4, Color("4a3a2c"))
+	for i in 28:
+		var p := at + Vector3(_r.randf_range(-1.0, 1.0), _r.randf_range(1.0, 2.3), _r.randf_range(-0.7, 0.7))
+		_solid.ball(p, _r.randf_range(0.16, 0.28), LEAF.lerp(Color("6f8a3e"), _r.randf()), 6)
+	for i in 8:
+		var c := at + Vector3(_r.randf_range(-0.9, 0.9), _r.randf_range(0.9, 1.9), _r.randf_range(0.2, 0.8))
+		for k in 6:
+			_solid.ball(c + Vector3((k % 3) * 0.08 - 0.08, -(k / 3) * 0.08, 0), 0.05, KALYNA.lightened(_r.randf() * 0.15), 5)
 
 
 func _van() -> void:
@@ -275,20 +340,27 @@ func _people() -> void:
 
 func _person(at: Vector3, yaw: float, coat: Color, legs: Color, sitting := false, vest := Color(0, 0, 0, 0), torch := false) -> void:
 	var b := Basis(Vector3.UP, yaw)
-	var hip := 0.45 if sitting else 0.85
+	var hip := 0.48 if sitting else 0.86
 	if sitting:
-		_solid.box(at + b * Vector3(0, 0, 0.0), Vector3(1.6, 0.42, 0.5), Color("8a7a66"), yaw, 0.05)
-		for s in [-0.13, 0.13]:
-			_solid.box(at + b * Vector3(s, hip - 0.05, 0.25), Vector3(0.16, 0.16, 0.5), legs, yaw, 0.0)
-			_solid.box(at + b * Vector3(s, 0, 0.5), Vector3(0.15, hip, 0.15), legs, yaw, 0.0)
-	else:
+		_solid.box(at, Vector3(1.6, 0.44, 0.5), Color("8a7a66"), yaw, 0.05)
 		for s in [-0.12, 0.12]:
-			_solid.box(at + b * Vector3(s, 0, 0), Vector3(0.17, hip, 0.2), legs, yaw, 0.0)
-	_solid.prism(at + Vector3(0, hip, 0), 0.25, 0.21, 0.62, 6, coat, coat.lightened(0.08), yaw)
+			_solid.box(at + b * Vector3(s, hip - 0.08, 0.25), Vector3(0.17, 0.17, 0.5), legs, yaw, 0.0)
+			_solid.box(at + b * Vector3(s, 0, 0.48), Vector3(0.15, hip - 0.05, 0.16), legs, yaw, 0.0)
+	else:
+		for s in [-0.11, 0.11]:
+			_solid.prism(at + b * Vector3(s, 0, 0), 0.085, 0.1, hip, 5, legs, legs.lightened(0.05), yaw)
+			_solid.box(at + b * Vector3(s, 0, 0.05), Vector3(0.14, 0.09, 0.27), Color("2a2420"), yaw, 0.0)
+	# Torso widening to the shoulders, arms hanging, a neck and a head.
+	_solid.prism(at + Vector3(0, hip - 0.05, 0), 0.2, 0.25, 0.62, 7, coat, coat.lightened(0.1), yaw)
+	_solid.prism(at + Vector3(0, hip + 0.57, 0), 0.25, 0.1, 0.1, 7, coat.lightened(0.1), coat.lightened(0.1), yaw)
+	for s in [-0.29, 0.29]:
+		_solid.prism(at + b * Vector3(s, hip + 0.02, 0.02), 0.06, 0.075, 0.6, 5, coat.darkened(0.06), coat, yaw)
+		_solid.ball(at + b * Vector3(s, hip + 0.0, 0.03), 0.055, Color("c89f80"), 5)
 	if vest.a > 0.0:
-		_solid.prism(at + Vector3(0, hip + 0.18, 0), 0.265, 0.225, 0.4, 6, vest, vest, yaw)
-	_solid.ball(at + Vector3(0, hip + 0.8, 0), 0.13, Color("c89f80"), 6)
-	_solid.prism(at + Vector3(0, hip + 0.86, 0), 0.14, 0.11, 0.1, 6, Color("2f2a28"))
+		_solid.prism(at + Vector3(0, hip + 0.12, 0), 0.225, 0.26, 0.42, 7, vest, vest.lightened(0.1), yaw)
+	_solid.prism(at + Vector3(0, hip + 0.66, 0), 0.06, 0.06, 0.08, 5, Color("c89f80"))
+	_solid.ball(at + Vector3(0, hip + 0.85, 0), 0.12, Color("d0a888"), 7)
+	_solid.prism(at + Vector3(0, hip + 0.87, 0), 0.13, 0.08, 0.14, 7, Color("3a302a"), Color("4a3e36"))
 	if torch:
 		var light := SpotLight3D.new()
 		light.light_color = Color("ffe2a8")
@@ -300,7 +372,6 @@ func _person(at: Vector3, yaw: float, coat: Color, legs: Color, sitting := false
 		light.look_at(at + b * Vector3(1.5, 0, 6.0))
 		_glow.ball(light.position, 0.05, Color("fff2c8"), 5)
 
-
 func _dog(at: Vector3, yaw: float) -> void:
 	var b := Basis(Vector3.UP, yaw)
 	var fur := Color("9a6a3a")
@@ -310,6 +381,19 @@ func _dog(at: Vector3, yaw: float) -> void:
 	for p in [Vector3(-0.09, 0, 0.27), Vector3(0.09, 0, 0.27), Vector3(-0.09, 0, -0.27), Vector3(0.09, 0, -0.27)]:
 		_solid.box(at + b * p, Vector3(0.07, 0.33, 0.07), fur.darkened(0.25), yaw, 0.0)
 	_solid.box(at + b * Vector3(0, 0.48, -0.42), Vector3(0.06, 0.06, 0.3), fur, yaw + 0.3, 0.0)
+
+
+func _clouds() -> void:
+	# Long flat clouds lit pink from below at dawn, grey-blue in the blackout.
+	var lit := Color("f2b8a8") if not night else Color("26304e")
+	for i in 7:
+		var p := Vector3(_r.randf_range(-160, 160), _r.randf_range(70, 120), _r.randf_range(-420, -300))
+		var r := _r.randf_range(25, 55)
+		var c := lit.darkened(_r.randf() * 0.1)
+		var turn := _r.randf() * TAU
+		# A flat lens: the underside slopes so it shows from the street.
+		_solid.prism(p - Vector3(0, 2, 0), r * 0.55, r, 2.0, 9, c.lightened(0.08), c, turn)
+		_solid.prism(p, r, r * 0.6, _r.randf_range(3, 6), 9, c, c.lightened(0.15), turn)
 
 
 func _distance() -> void:

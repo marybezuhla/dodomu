@@ -12,8 +12,13 @@ func _initialize() -> void:
 	for a in args:
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
+	var script: Script = load(SCENE)
+	if script == null or not script.can_instantiate():
+		printerr("Cannot load %s" % SCENE)
+		quit(1)
+		return
 	var frame := Node3D.new()
-	frame.set_script(load(SCENE))
+	frame.set_script(script)
 	frame.night = "--night" in args
 	root.add_child(frame)
 	for i in 20:

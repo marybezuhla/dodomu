@@ -61,7 +61,7 @@ func _environment() -> void:
 		sky_mat.ground_bottom_color = Color("0b0f1c")
 	else:
 		sky_mat.sky_top_color = Color("4a68aa")
-		sky_mat.sky_horizon_color = Color("f0a07e")
+		sky_mat.sky_horizon_color = Color("f4a06a")
 		sky_mat.ground_horizon_color = Color("e8b090")
 		sky_mat.ground_bottom_color = Color("7a6a60")
 		sky_mat.sun_angle_max = 20.0
@@ -89,9 +89,9 @@ func _environment() -> void:
 		env.glow_bloom = 0.1
 	else:
 		# Cool shadows against the warm sun: the contrast of a clear dawn.
-		env.ambient_light_color = Color("b4aec8")
+		env.ambient_light_color = Color("b8a8b8")
 		env.ambient_light_energy = 0.45
-		env.fog_light_color = Color("e9b296")
+		env.fog_light_color = Color("f0a880")
 		env.fog_density = 0.003
 		env.fog_sun_scatter = 0.2
 		env.fog_sky_affect = 0.25
@@ -109,8 +109,8 @@ func _environment() -> void:
 		sun.rotation_degrees = Vector3(-35, 150, 0)
 	else:
 		# Low dawn sun from the end of the street, a little to the right.
-		sun.light_color = Color("ffc89a")
-		sun.light_energy = 1.5
+		sun.light_color = Color("ffb478")
+		sun.light_energy = 1.8
 		sun.rotation_degrees = Vector3(-20, 205, 0)
 	add_child(sun)
 
@@ -383,7 +383,7 @@ func _poplars() -> void:
 		_poplar(spot, _r.randf_range(13.0, 17.0))
 	for spot in [Vector3(-8.0, 0, -30), Vector3(8.3, 0, -44), Vector3(-8.0, 0, -50)]:
 		_chestnut(spot, _r.randf_range(6.5, 8.0))
-	_kalyna(Vector3(-4.6, 0.14, 5.2))
+	_kalyna(Vector3(-4.3, 0.14, 4.0))
 
 
 func _poplar(at: Vector3, h: float) -> void:
@@ -420,13 +420,15 @@ func _kalyna(at: Vector3) -> void:
 	# clusters of berries.
 	for i in 3:
 		_solid.prism(at + Vector3(_r.randf_range(-0.4, 0.4), 0, _r.randf_range(-0.3, 0.3)), 0.05, 0.03, 1.4, 4, Color("4a3a2c"))
-	for i in 5:
-		var p := at + Vector3(_r.randf_range(-0.8, 0.8), _r.randf_range(1.2, 2.1), _r.randf_range(-0.5, 0.5))
-		_solid.ball(p, _r.randf_range(0.55, 0.75), LEAF.lerp(Color("6f8a3e"), _r.randf() * 0.6), 8)
 	for i in 8:
-		var c := at + Vector3(_r.randf_range(-0.9, 0.9), _r.randf_range(0.9, 1.9), _r.randf_range(0.2, 0.8))
-		for k in 6:
-			_solid.ball(c + Vector3((k % 3) * 0.1 - 0.1, -(k / 3) * 0.1, 0.55), 0.065, KALYNA.lightened(_r.randf() * 0.15), 5)
+		var p := at + Vector3(_r.randf_range(-0.9, 0.9), _r.randf_range(1.1, 2.3), _r.randf_range(-0.6, 0.4))
+		_solid.ball(p, _r.randf_range(0.32, 0.48), LEAF.lerp(Color("6f8a3e"), _r.randf() * 0.6), 8)
+	# Heavy clusters hang on the side facing the street.
+	for i in 9:
+		var c := at + Vector3(_r.randf_range(0.0, 1.1), _r.randf_range(1.0, 2.0), _r.randf_range(-0.2, 0.7))
+		for k in 7:
+			var off := Vector3((k % 3) * 0.11 - 0.11, -(k / 3) * 0.1, 0.0)
+			_solid.ball(c + off + Vector3(0.42, 0, 0.3), 0.075, KALYNA.lightened(_r.randf() * 0.18), 6)
 
 
 func _van() -> void:

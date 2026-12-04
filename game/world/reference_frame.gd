@@ -24,7 +24,7 @@ const GLASS := Color("6f7f90")
 const WARM_LIGHT := Color("ffc46a")
 const POPLAR_A := Color("6f7a3a")
 const POPLAR_B := Color("b29a42")
-const MALLOW := Color("e07a95")
+const MALLOW := Color("d9567c")
 
 var _solid := Blocks.new()
 var _glow := Blocks.new()  # windows and bulbs that shine in the blackout
@@ -39,6 +39,7 @@ func _ready() -> void:
 	_panelka()
 	_kiosk()
 	_poplars()
+	_furniture()
 	_van()
 	_people()
 	_distance()
@@ -149,6 +150,12 @@ func _station() -> void:
 			continue
 		_arch_window(at.call(8.03, 3.5, z), face, night and i == 4, 1.8, 3.6)
 		_solid.box(at.call(8.1, 0.9, z + 2.2), Vector3(0.25, 6.7, 0.5), WAX.lightened(0.06), yaw, 0.04)  # pilaster
+	# A clock over the entrance, stopped or not, nobody is sure.
+	var clock_at: Vector3 = at.call(8.62, 7.0, 1.0)
+	_disc(_solid, clock_at, 0.8, face, Color("4a3328"))
+	_disc(_solid, clock_at + face * 0.01, 0.7, face, LINEN)
+	_solid.panel(clock_at + face * 0.02 + Vector3(0, 0.22, 0), 0.06, 0.45, face, Color("2b2420"))
+	_solid.panel(clock_at + face * 0.02 + b * Vector3(0, 0, 0.15), 0.32, 0.05, face, Color("2b2420"))
 	# Entrance: tall doors, a canopy, steps.
 	_arch_window(at.call(8.53, 3.2, 1.0), face, night, 3.0, 4.6, Color("6a4a36"))
 	_solid.box(at.call(9.2, 0, 1.0), Vector3(2.0, 0.3, 6.0), WAX_SHADE.lightened(0.1), yaw, 0.0)
@@ -176,6 +183,20 @@ func _arch_window(center: Vector3, face: Vector3, lit: bool, w: float, h: float,
 	_fan(into, center + face * 0.01 + Vector3(0, h / 2.0, 0), w / 2.0, face, glass_top)
 	_solid.panel(center + face * 0.02, 0.08, h, face, frame)
 	_solid.panel(center + face * 0.02 + Vector3(0, h * 0.15, 0), w, 0.08, face, frame)
+
+
+## A full disc standing on a wall (a clock face).
+func _disc(into: Blocks, c: Vector3, r: float, face: Vector3, col: Color) -> void:
+	_fan(into, c, r, face, col)
+	_fan_down(into, c, r, face, col)
+
+
+func _fan_down(into: Blocks, base: Vector3, r: float, face: Vector3, col: Color) -> void:
+	var side := Vector3.UP.cross(face).normalized()
+	for i in 8:
+		var a0 := PI + PI * i / 8.0
+		var a1 := PI + PI * (i + 1) / 8.0
+		into.tri(base, base + side * cos(a0) * r + Vector3.UP * sin(a0) * r, base + side * cos(a1) * r + Vector3.UP * sin(a1) * r, col, col, col, base - face)
 
 
 ## A half disc standing on a wall: the arch over a window.
@@ -264,15 +285,96 @@ func _kiosk() -> void:
 	if night:
 		_lamp(win + face * 1.0, 3.5, 7.0)
 		_lamp(base + face * 2.2 + Vector3(0, 2.6, 0), 1.2, 4.0)
-	# Mallows and the generator: tenderness next to the war.
-	for i in 9:
-		var p := base + face * 2.4 + Vector3(_r.randf_range(-0.3, 0.3), 0, -2.0 + i * 0.5)
-		var h := _r.randf_range(1.2, 2.0)
-		_solid.prism(p, 0.03, 0.02, h, 4, LEAF)
-		for k in 5:
-			_solid.ball(p + Vector3(0.07 * (1 if k % 2 else -1), h * (0.4 + k * 0.12), 0), 0.08, MALLOW.darkened(k * 0.05), 5)
+	# Mallows and the generator: tenderness next to the war. A few tall stems,
+	# broad leaves low down, flat flowers turned to the street.
+	for i in 5:
+		var p := base + face * 2.35 + Vector3(_r.randf_range(-0.15, 0.15), 0, -1.6 + i * 0.75)
+		var h := _r.randf_range(1.5, 2.1)
+		_solid.prism(p, 0.025, 0.015, h, 4, LEAF.darkened(0.1))
+		for k in 2:
+			_solid.panel(p + Vector3(0, 0.25 + k * 0.25, 0.12 * (1 - 2 * k)) + face * 0.05, 0.4, 0.3, face, LEAF.darkened(0.15), LEAF)
+		for k in 3:
+			var y := h * (0.55 + k * 0.17)
+			_flower(p + Vector3(0, y, 0.06 * (1 if k % 2 else -1)) + face * 0.04, face, 0.19 - k * 0.03, MALLOW.darkened(k * 0.06))
+	# Kiosk details: a striped awning, a chalkboard, a dish on the roof.
+	for i in 8:
+		var stripe := KALYNA if i % 2 == 0 else LINEN
+		var z := -1.75 + i * 0.5
+		_solid.quad(base + face * 1.62 + Vector3(0, 2.45, z - 0.25), base + face * 1.62 + Vector3(0, 2.45, z + 0.25),
+				base + face * 2.3 + Vector3(0, 2.05, z + 0.25), base + face * 2.3 + Vector3(0, 2.05, z - 0.25),
+				stripe.darkened(0.1), base + Vector3(0, 4, 0), stripe)
+	var board := base + face * 3.2 + Vector3(0, 0.0, 1.9)
+	_solid.box(board, Vector3(0.08, 0.95, 0.6), Color("2e2a28"), deg_to_rad(14.0), 0.0)
+	_sign(board + Vector3(0, 0.7, 0) + face * 0.05, face, "Кава · Чай", 0.11, Color("f1e6d2"))
+	_solid.prism(base + Vector3(0.6, 3.25, -1.2), 0.03, 0.03, 0.5, 4, Color("4a4440"))
+	_solid.prism(base + Vector3(0.6, 3.75, -1.2), 0.0, 0.32, 0.12, 8, Color("e8e4dc"), Color("f4f0e8"))
 	_solid.box(Vector3(3.7, 0.14, 5.9), Vector3(0.9, 0.7, 0.6), Color("d9a520"), 0.3, 0.1)
 	_solid.box(Vector3(3.7, 0.84, 5.9), Vector3(0.6, 0.06, 0.4), Color("3a3430"), 0.3, 0.0)
+
+
+## A flat flower facing the street: five petals around a pale heart.
+func _flower(center: Vector3, face: Vector3, r: float, col: Color) -> void:
+	var side := Vector3.UP.cross(face).normalized()
+	var heart := Color("f6e2c8")
+	for i in 5:
+		var a0 := TAU * i / 5.0
+		var a1 := TAU * (i + 1) / 5.0
+		var p0 := center + side * cos(a0) * r + Vector3.UP * sin(a0) * r
+		var p1 := center + side * cos(a1) * r + Vector3.UP * sin(a1) * r
+		_solid.tri(center, p0, p1, heart, col, col.lightened(0.12), center - face)
+
+
+func _furniture() -> void:
+	# Concrete lamp posts down both sides, wires slung between them.
+	var tops: Array[Vector3] = []
+	for side in [-1.0, 1.0]:
+		var prev := Vector3.ZERO
+		for i in 7:
+			var at := Vector3(side * 5.9, 0.14, -4.0 - i * 13.0)
+			_solid.prism(at, 0.14, 0.09, 8.0, 4, Color("a8a196"), Color("b8b2a8"))
+			var top := at + Vector3(0, 7.6, 0)
+			_solid.box(top + Vector3(-side * 0.7, 0, 0), Vector3(1.4, 0.08, 0.08), Color("8a857c"), 0.0, 0.0)
+			_solid.box(top + Vector3(-side * 1.35, -0.18, 0), Vector3(0.45, 0.14, 0.22), Color("5a5650"), 0.0, 0.0)
+			if i > 0:
+				_wire(prev + Vector3(0, -0.4, 0), top + Vector3(0, -0.4, 0))
+			prev = top
+			tops.append(top)
+	# Benches and a bin by the station.
+	for z in [-0.5, -12.0]:
+		var b := Vector3(-7.0, 0.14, z)
+		_solid.box(b + Vector3(0, 0.42, 0), Vector3(0.45, 0.06, 1.8), Color("8a5a2b"), 0.0, 0.05)
+		_solid.box(b + Vector3(-0.2, 0.5, 0), Vector3(0.06, 0.4, 1.8), Color("8a5a2b"), 0.0, 0.05)
+		for dz in [-0.8, 0.8]:
+			_solid.box(b + Vector3(0, 0, dz), Vector3(0.4, 0.42, 0.06), Color("3a3836"), 0.0, 0.0)
+	_solid.prism(Vector3(-6.6, 0.14, 1.6), 0.22, 0.25, 0.75, 6, Color("4a6a4a"))
+	# A post with notices: lost dogs, a room to rent, help needed.
+	var post := Vector3(6.1, 0.14, -9.5)
+	_solid.prism(post, 0.16, 0.16, 3.0, 6, Color("9a948a"))
+	for i in 9:
+		var y := 1.2 + (i / 3) * 0.32
+		var a := TAU * (i % 3) / 6.0 + 2.6
+		var n := Vector3(cos(a), 0, sin(a))
+		var paper: Color = [Color("f4f0e6"), Color("f2e6a0"), Color("e8eef4"), Color("f6d8d0")][i % 4]
+		_solid.panel(post + Vector3(0, y, 0) + n * 0.17, 0.2, 0.26, n, paper)
+	# A zebra crossing and manhole covers.
+	for i in 6:
+		_solid.box(Vector3(-4.0 + i * 1.6, -0.01, -1.5), Vector3(0.7, 0.04, 2.2), Color("c4beb4"), 0.0, 0.0)
+	for p in [Vector3(2.4, -0.01, -6.0), Vector3(-2.0, -0.01, -19.0)]:
+		_solid.prism(p, 0.35, 0.35, 0.035, 8, Color("5a524c"))
+
+
+func _wire(a: Vector3, b: Vector3) -> void:
+	# Sagging in three straight runs.
+	var mid := (a + b) / 2.0 + Vector3(0, -0.45, 0)
+	for pair in [[a, a.lerp(mid, 0.6) - Vector3(0, 0.12, 0)], [a.lerp(mid, 0.6) - Vector3(0, 0.12, 0), b.lerp(mid, 0.6) - Vector3(0, 0.12, 0)], [b.lerp(mid, 0.6) - Vector3(0, 0.12, 0), b]]:
+		var p0: Vector3 = pair[0]
+		var p1: Vector3 = pair[1]
+		var d := p1 - p0
+		var c := (p0 + p1) / 2.0
+		var n := Vector3(1, 0, 0) if absf(d.x) < absf(d.z) else Vector3(0, 0, 1)
+		var w := d.cross(n).normalized() * 0.02
+		_solid.quad(p0 - w, p1 - w, p1 + w, p0 + w, Color("2a2624"), c + Vector3(0, 0, 0.001) - n * 0.01)
+		_solid.quad(p0 - w, p1 - w, p1 + w, p0 + w, Color("2a2624"), c + n * 0.01)
 
 
 func _poplars() -> void:
@@ -318,13 +420,13 @@ func _kalyna(at: Vector3) -> void:
 	# clusters of berries.
 	for i in 3:
 		_solid.prism(at + Vector3(_r.randf_range(-0.4, 0.4), 0, _r.randf_range(-0.3, 0.3)), 0.05, 0.03, 1.4, 4, Color("4a3a2c"))
-	for i in 45:
-		var p := at + Vector3(_r.randf_range(-1.0, 1.0), _r.randf_range(1.0, 2.3), _r.randf_range(-0.7, 0.7))
-		_solid.ball(p, _r.randf_range(0.12, 0.2), LEAF.lerp(Color("6f8a3e"), _r.randf()), 5)
+	for i in 5:
+		var p := at + Vector3(_r.randf_range(-0.8, 0.8), _r.randf_range(1.2, 2.1), _r.randf_range(-0.5, 0.5))
+		_solid.ball(p, _r.randf_range(0.55, 0.75), LEAF.lerp(Color("6f8a3e"), _r.randf() * 0.6), 8)
 	for i in 8:
 		var c := at + Vector3(_r.randf_range(-0.9, 0.9), _r.randf_range(0.9, 1.9), _r.randf_range(0.2, 0.8))
 		for k in 6:
-			_solid.ball(c + Vector3((k % 3) * 0.08 - 0.08, -(k / 3) * 0.08, 0), 0.05, KALYNA.lightened(_r.randf() * 0.15), 5)
+			_solid.ball(c + Vector3((k % 3) * 0.1 - 0.1, -(k / 3) * 0.1, 0.55), 0.065, KALYNA.lightened(_r.randf() * 0.15), 5)
 
 
 func _van() -> void:

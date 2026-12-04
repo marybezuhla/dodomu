@@ -79,18 +79,18 @@ func _environment() -> void:
 	# A touch more colour and contrast, like a painted frame.
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.0 if night else 1.15
-	env.adjustment_contrast = 1.08
+	env.adjustment_contrast = 1.0 if night else 1.15
 	if night:
-		env.ambient_light_color = Color("3a4a78")
-		env.ambient_light_energy = 0.35
+		env.ambient_light_color = Color("4a5a90")
+		env.ambient_light_energy = 0.5
 		env.fog_light_color = Color("1e2a48")
 		env.fog_density = 0.012
 		env.glow_intensity = 1.2
 		env.glow_bloom = 0.1
 	else:
 		# Cool shadows against the warm sun: the contrast of a clear dawn.
-		env.ambient_light_color = Color("b9b4d0")
-		env.ambient_light_energy = 0.6
+		env.ambient_light_color = Color("b4aec8")
+		env.ambient_light_energy = 0.45
 		env.fog_light_color = Color("e9b296")
 		env.fog_density = 0.003
 		env.fog_sun_scatter = 0.2
@@ -110,7 +110,7 @@ func _environment() -> void:
 	else:
 		# Low dawn sun from the end of the street, a little to the right.
 		sun.light_color = Color("ffc89a")
-		sun.light_energy = 1.3
+		sun.light_energy = 1.5
 		sun.rotation_degrees = Vector3(-20, 205, 0)
 	add_child(sun)
 
@@ -146,12 +146,12 @@ func _station() -> void:
 	_sign(at.call(8.56, 9.3, 1.0), face, "СУХОВІЙ", 1.25, Color("4a3328"))
 	for i in 6:
 		var z := -11.0 + i * 4.4
-		if absf(z - 1.0) < 3.0:
+		if absf(z - 1.0) < 4.0:
 			continue
 		_arch_window(at.call(8.03, 3.5, z), face, night and i == 4, 1.8, 3.6)
 		_solid.box(at.call(8.1, 0.9, z + 2.2), Vector3(0.25, 6.7, 0.5), WAX.lightened(0.06), yaw, 0.04)  # pilaster
 	# Entrance: tall doors, a canopy, steps.
-	_arch_window(at.call(8.33, 3.2, 1.0), face, night, 3.0, 4.6, Color("6a4a36"))
+	_arch_window(at.call(8.53, 3.2, 1.0), face, night, 3.0, 4.6, Color("6a4a36"))
 	_solid.box(at.call(9.2, 0, 1.0), Vector3(2.0, 0.3, 6.0), WAX_SHADE.lightened(0.1), yaw, 0.0)
 	_solid.box(at.call(9.6, 0, 1.0), Vector3(2.0, 0.15, 7.0), WAX_SHADE.lightened(0.15), yaw, 0.0)
 	# Flag on a short pole.
@@ -168,16 +168,27 @@ func _station() -> void:
 
 ## A window with a light frame, an arched top and glass that holds the sky.
 func _arch_window(center: Vector3, face: Vector3, lit: bool, w: float, h: float, frame := LINEN) -> void:
-	_solid.panel(center, w + 0.3, h + 0.3, face, frame.darkened(0.08), frame)
-	for k in 3:
-		var a := PI * (k + 0.5) / 3.0
-		_solid.panel(center + face * 0.004 + Vector3(0, h / 2.0 + sin(a) * w * 0.32, 0) + Vector3.UP.cross(face) * cos(a) * w * 0.32,
-				w * 0.42, w * 0.42, face, frame)
 	var glass_low := WARM_LIGHT if lit else GLASS.darkened(0.25)
 	var glass_top := WARM_LIGHT.lightened(0.2) if lit else GLASS.lightened(0.25)
-	(_glow if lit else _solid).panel(center + face * 0.01, w, h, face, glass_low, glass_top)
+	var into := (_glow if lit else _solid)
+	_solid.panel(center, w + 0.3, h + 0.3, face, frame.darkened(0.08), frame)
+	_fan(_solid, center + Vector3(0, h / 2.0, 0), (w + 0.3) / 2.0, face, frame)
+	into.panel(center + face * 0.01, w, h, face, glass_low, glass_top)
+	_fan(into, center + face * 0.01 + Vector3(0, h / 2.0, 0), w / 2.0, face, glass_top)
 	_solid.panel(center + face * 0.02, 0.08, h, face, frame)
 	_solid.panel(center + face * 0.02 + Vector3(0, h * 0.15, 0), w, 0.08, face, frame)
+
+
+## A half disc standing on a wall: the arch over a window.
+func _fan(into: Blocks, base: Vector3, r: float, face: Vector3, col: Color) -> void:
+	var side := Vector3.UP.cross(face).normalized()
+	var steps := 8
+	for i in steps:
+		var a0 := PI * i / steps
+		var a1 := PI * (i + 1) / steps
+		var p0 := base + side * cos(a0) * r + Vector3.UP * sin(a0) * r
+		var p1 := base + side * cos(a1) * r + Vector3.UP * sin(a1) * r
+		into.tri(base, p0, p1, col, col, col, base - face)
 
 
 func _panelka() -> void:
@@ -308,9 +319,9 @@ func _kalyna(at: Vector3) -> void:
 	# clusters of berries.
 	for i in 3:
 		_solid.prism(at + Vector3(_r.randf_range(-0.4, 0.4), 0, _r.randf_range(-0.3, 0.3)), 0.05, 0.03, 1.4, 4, Color("4a3a2c"))
-	for i in 28:
+	for i in 45:
 		var p := at + Vector3(_r.randf_range(-1.0, 1.0), _r.randf_range(1.0, 2.3), _r.randf_range(-0.7, 0.7))
-		_solid.ball(p, _r.randf_range(0.16, 0.28), LEAF.lerp(Color("6f8a3e"), _r.randf()), 6)
+		_solid.ball(p, _r.randf_range(0.12, 0.2), LEAF.lerp(Color("6f8a3e"), _r.randf()), 5)
 	for i in 8:
 		var c := at + Vector3(_r.randf_range(-0.9, 0.9), _r.randf_range(0.9, 1.9), _r.randf_range(0.2, 0.8))
 		for k in 6:
